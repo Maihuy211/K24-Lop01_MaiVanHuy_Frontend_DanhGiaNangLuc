@@ -2,7 +2,8 @@ import React from "react";
 import { Button, Space, Table, Tag } from "antd";
 import { categoryNames } from "../data/sample";
 import { useNavigate } from "react-router-dom";
-export default function ProductTable({ products, onDelete }) {
+
+export default function ProductTable({ products, onDelete, categoriesMap }) {
   const navigate = useNavigate();
 
   const columns = [
@@ -12,7 +13,7 @@ export default function ProductTable({ products, onDelete }) {
       key: "name",
     },
     {
-      title: "Sku",
+      title: "SKU",
       dataIndex: "sku",
       key: "sku",
     },
@@ -20,7 +21,8 @@ export default function ProductTable({ products, onDelete }) {
       title: "Danh mục",
       dataIndex: "category",
       key: "category",
-      render: (category) => categoryNames[category] || category,
+      render: (category) =>
+        categoriesMap?.[category] || categoryNames[category] || category,
     },
     {
       title: "Giá",
@@ -29,12 +31,12 @@ export default function ProductTable({ products, onDelete }) {
       render: (price) => `${Number(price).toLocaleString("vi-VN")} ₫`,
     },
     {
-      title: "Số lượng",
+      title: "Tồn kho",
       dataIndex: "stock",
       key: "stock",
       render: (stock) =>
-        stock === 0 ? (
-          <span style={{ color: "red", fontWeight: 500 }}>Hết hàng</span>
+        Number(stock) === 0 ? (
+          <span style={{ color: "red", fontWeight: 500 }}>Cháy hàng</span>
         ) : (
           stock
         ),
@@ -46,8 +48,11 @@ export default function ProductTable({ products, onDelete }) {
       render: (status) => {
         const isActive = status === "active";
         return (
-          <Tag color={isActive ? "green" : "default"}>
-            {isActive ? "Đang bán" : "Ngừng bán"}
+          <Tag
+            data-testid="product-status"
+            color={isActive ? "green" : "default"}
+          >
+            {isActive ? "Đang bày bán" : "Tạm ngưng bán"}
           </Tag>
         );
       },
@@ -57,11 +62,22 @@ export default function ProductTable({ products, onDelete }) {
       key: "action",
       render: (_, record) => (
         <Space size="middle">
-          <Button onClick={() => navigate(`/products/${record.id}/edit`)}>
+          <Button
+            data-testid="edit-button"
+            onClick={() =>
+              navigate(`/products/${record.id}/edit`, {
+                state: { product: record },
+              })
+            }
+          >
             Sửa
           </Button>
-          <Button danger onClick={() => onDelete(record)}>
-            Xóa
+          <Button
+            danger
+            data-testid="delete-button"
+            onClick={() => onDelete && onDelete(record)}
+          >
+            Xoá
           </Button>
         </Space>
       ),
@@ -70,9 +86,12 @@ export default function ProductTable({ products, onDelete }) {
 
   return (
     <Table
+      data-testid="product-table"
+      className="responsive-antd-table"
       rowKey="id"
       columns={columns}
       dataSource={products}
+      pagination={false}
       onRow={() => ({ "data-testid": "product-row" })}
     />
   );
